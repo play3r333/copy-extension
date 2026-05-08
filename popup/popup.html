@@ -16,7 +16,7 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>Copy</h1>
+        <h1>Copy <span class="ver">v1.1</span></h1>
         <p>Inspect & grab CSS / HTML</p>
       </div>
     </div>
@@ -83,6 +83,28 @@
     </button>
   </section>
 
+  <section class="formats">
+    <div class="format-row">
+      <label class="format-label">Output</label>
+      <div class="seg" data-role="output-format">
+        <button data-out="css" data-active>CSS</button>
+        <button data-out="scss">SCSS</button>
+        <button data-out="styled">styled</button>
+        <button data-out="js">JS</button>
+        <button data-out="tailwind">TW</button>
+      </div>
+    </div>
+    <div class="format-row">
+      <label class="format-label">Color</label>
+      <div class="seg" data-role="color-format">
+        <button data-fmt="rgb" data-active>RGB</button>
+        <button data-fmt="hex">HEX</button>
+        <button data-fmt="hsl">HSL</button>
+        <button data-fmt="oklch">OKLCH</button>
+      </div>
+    </div>
+  </section>
+
   <section class="options">
     <label class="opt">
       <input type="checkbox" id="opt-drop-inherited">
@@ -98,6 +120,19 @@
         <small>Show <code>--custom-property</code> values in tooltip.</small>
       </span>
     </label>
+  </section>
+
+  <section class="history" id="history-section">
+    <div class="history-head">
+      <strong>Clipboard history</strong>
+      <div class="history-actions">
+        <button class="history-link" data-action="history-clear" id="history-clear">Clear</button>
+        <button class="history-link" data-action="history-toggle" id="history-toggle">Hide</button>
+      </div>
+    </div>
+    <div class="history-body" id="history-body">
+      <div class="history-empty">Nothing copied yet — start with Inspect.</div>
+    </div>
   </section>
 
   <footer>

@@ -386,3 +386,325 @@ html.__copy_ext_area_select__ body {
   cursor: crosshair !important;
   user-select: none !important;
 }
+
+/* ────────────────────────────────────────────────────────────────────
+   v1.1 — Color / output format toggle bars
+   ──────────────────────────────────────────────────────────────────── */
+#__copy_ext_tooltip__ .copy-ext-tt-formats {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  padding: 8px 14px 0 14px !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-fmt-group {
+  display: inline-flex !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 5px !important;
+  padding: 2px !important;
+  gap: 0 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-fmt-group button {
+  background: transparent !important;
+  color: #94a3b8 !important;
+  border-radius: 4px !important;
+  padding: 3px 8px !important;
+  font: 600 10px/1.2 -apple-system, BlinkMacSystemFont, sans-serif !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-fmt-group button:hover {
+  color: #e2e8f0 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-fmt-group button[data-active] {
+  background: rgba(74, 222, 128, 0.16) !important;
+  color: #4ade80 !important;
+}
+
+/* ────────────────────────────────────────────────────────────────────
+   v1.1 — Pseudo-class toggle row
+   ──────────────────────────────────────────────────────────────────── */
+#__copy_ext_tooltip__ .copy-ext-tt-pseudo-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  padding: 8px 14px 4px 14px !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-pseudo-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #94a3b8 !important;
+  border-radius: 4px !important;
+  padding: 3px 8px !important;
+  font: 11px/1.2 ui-monospace, monospace !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  opacity: 0.55 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-pseudo-toggle.has-rules {
+  opacity: 1 !important;
+  color: #cbd5e1 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-pseudo-toggle:hover {
+  background: rgba(74, 222, 128, 0.10) !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-pseudo-toggle.is-active {
+  background: rgba(74, 222, 128, 0.20) !important;
+  color: #4ade80 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-pseudo-toggle .dot {
+  display: inline-block !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: currentColor !important;
+  opacity: 0.45 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-pseudo-toggle.has-rules .dot {
+  opacity: 0.9 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-pseudo-toggle .ct {
+  color: #64748b !important;
+  font-size: 10px !important;
+}
+
+/* ────────────────────────────────────────────────────────────────────
+   v1.1 — Pseudo-class body section
+   ──────────────────────────────────────────────────────────────────── */
+#__copy_ext_tooltip__ .copy-ext-tt-pseudo-body {
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  padding: 4px 14px 8px 14px !important;
+  user-select: text !important;
+  flex: 0 0 auto !important;
+  max-height: 30vh !important;
+  overflow-y: auto !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-pseudo-section {
+  margin-top: 6px !important;
+  padding: 6px 8px !important;
+  background: rgba(74, 222, 128, 0.06) !important;
+  border-radius: 5px !important;
+  border-left: 2px solid #4ade80 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-pseudo-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-bottom: 4px !important;
+  font: 600 11px/1.3 ui-monospace, monospace !important;
+  color: #4ade80 !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-pseudo-head button {
+  background: rgba(74, 222, 128, 0.15) !important;
+  color: #4ade80 !important;
+  border-radius: 3px !important;
+  padding: 1px 6px !important;
+  font: 10px/1 -apple-system, BlinkMacSystemFont, sans-serif !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-pseudo-head button:hover {
+  background: rgba(74, 222, 128, 0.30) !important;
+  color: #fff !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-pseudo-section .copy-ext-tt-prop .key {
+  color: #fbbf24 !important;
+}
+
+/* ────────────────────────────────────────────────────────────────────
+   v1.1 — Inline-editable values
+   ──────────────────────────────────────────────────────────────────── */
+#__copy_ext_tooltip__ .copy-ext-tt-prop .val[contenteditable] {
+  outline: none !important;
+  cursor: text !important;
+  border-radius: 3px !important;
+  padding: 0 2px !important;
+  user-select: text !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-prop .val[contenteditable]:hover {
+  background: rgba(56, 189, 248, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.30) !important;
+}
+
+#__copy_ext_tooltip__ .copy-ext-tt-prop .val[contenteditable]:focus {
+  background: rgba(56, 189, 248, 0.14) !important;
+  box-shadow: inset 0 0 0 1px #38bdf8 !important;
+  color: #f0f9ff !important;
+}
+
+/* ────────────────────────────────────────────────────────────────────
+   v1.1 — Clipboard history panel
+   ──────────────────────────────────────────────────────────────────── */
+#__copy_ext_history__ {
+  position: fixed !important;
+  z-index: 2147483640 !important;
+  bottom: 24px !important;
+  right: 24px !important;
+  width: 420px !important;
+  max-height: 65vh !important;
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55),
+              0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  font: 12px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+}
+
+#__copy_ext_history__ * {
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: inherit !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 10px 14px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: rgba(74, 222, 128, 0.06) !important;
+  font: 600 12px/1.3 -apple-system, BlinkMacSystemFont, sans-serif !important;
+  color: #4ade80 !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-head button {
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #cbd5e1 !important;
+  border-radius: 4px !important;
+  padding: 3px 8px !important;
+  font: 11px/1 -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-head button:hover {
+  background: rgba(74, 222, 128, 0.18) !important;
+  color: #fff !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-body {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  padding: 8px 0 !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-body::-webkit-scrollbar { width: 8px !important; }
+#__copy_ext_history__ .copy-ext-hist-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.10) !important;
+  border-radius: 4px !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-empty {
+  padding: 24px 16px !important;
+  text-align: center !important;
+  color: #94a3b8 !important;
+  font-style: italic !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-entry {
+  padding: 8px 14px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-entry:hover {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-meta {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font: 10px/1.2 ui-monospace, monospace !important;
+  color: #94a3b8 !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-meta .kind {
+  background: rgba(56, 189, 248, 0.18) !important;
+  color: #38bdf8 !important;
+  padding: 1px 6px !important;
+  border-radius: 3px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  font-weight: 600 !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-meta .lbl {
+  color: #cbd5e1 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-meta .ago {
+  color: #64748b !important;
+  flex: 0 0 auto !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-preview {
+  margin: 0 !important;
+  padding: 6px 8px !important;
+  background: rgba(0, 0, 0, 0.3) !important;
+  border-radius: 4px !important;
+  font: 11px/1.4 ui-monospace, monospace !important;
+  color: #cbd5e1 !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  max-height: 80px !important;
+  overflow: hidden !important;
+  user-select: text !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-actions button {
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  background: rgba(74, 222, 128, 0.16) !important;
+  color: #4ade80 !important;
+  border-radius: 4px !important;
+  padding: 3px 10px !important;
+  font: 600 10px/1 -apple-system, BlinkMacSystemFont, sans-serif !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-actions button:hover {
+  background: rgba(74, 222, 128, 0.30) !important;
+  color: #fff !important;
+}

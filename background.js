@@ -142,6 +142,12 @@ async function handlePopupAction(action, payload) {
     case 'set-options':
       await safeSend(tab.id, { type: 'copy-ext:set-options', options: payload });
       return { ok: true };
+    case 'set-format':
+      await safeSend(tab.id, { type: 'copy-ext:set-format', payload });
+      return { ok: true };
+    case 'clipboard-write':
+      await safeSend(tab.id, { type: 'copy-ext:clipboard-write', text: payload && payload.text });
+      return { ok: true };
     case 'get-state':
       return await safeSend(tab.id, { type: 'copy-ext:get-state' }) || { mode: 'off' };
     default:

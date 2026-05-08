@@ -2,6 +2,7 @@
  * Hover an element → highlight it + show a CSS tooltip à la CSS Scan 4.0.
  * Click  → copy the element's CSS to clipboard.
  * Shift+Click → copy CSS + HTML.
+ * Alt+Click → copy HTML only.
  * Space  → pin the current element so the tooltip stays put while you read.
  * ↑ / ↓  → walk parent / first-child while pinned.
  * Esc    → exit inspector.
@@ -19,6 +20,8 @@
   const exporter = window.__CopyExtExporter;
   const areaSelect = window.__CopyExtAreaSelect;
 
+  const PSEUDO_LIST = ['hover', 'focus', 'active', 'visited'];
+
   const STATE = {
     mode: 'off',          // 'off' | 'inspect' | 'area' | 'pinned'
     target: null,
@@ -27,11 +30,13 @@
     dimLabel: null,
     tooltip: null,
     tooltipBody: null,
-    tooltipHead: null,
-    tooltipMeta: null,
-    tooltipFoot: null,
+    pseudoBody: null,
     rafId: 0,
     lastMouseEvent: null,
+    activePseudos: new Set(),       // currently expanded pseudo-class sections
+    colorFormat: 'rgb',             // rgb | hex | hsl | oklch
+    outputFormat: 'css',            // css | scss | styled | js | tailwind
+    pseudoCache: null,              // last pseudo result for the current target
     options: {
       includeCustomProperties: false,
       dropInherited: false
@@ -83,6 +88,8 @@
     hideTooltip();
     STATE.target = null;
     STATE.pinned = null;
+    STATE.activePseudos.clear();
+    STATE.pseudoCache = null;
     STATE.mode = 'off';
   }
 
@@ -134,29 +141,61 @@
           <div class="copy-ext-tt-crumb is-current" data-role="crumb-current"></div>
           <div class="copy-ext-tt-crumb" data-role="crumb-child"></div>
         </div>
+        <div class="copy-ext-tt-formats">
+          <div class="copy-ext-tt-fmt-group" data-role="color-format" title="Color format">
+            <button data-fmt="rgb" data-active>RGB</button>
+            <button data-fmt="hex">HEX</button>
+            <button data-fmt="hsl">HSL</button>
+            <button data-fmt="oklch">OKLCH</button>
+          </div>
+          <div class="copy-ext-tt-fmt-group" data-role="output-format" title="Output format on copy">
+            <button data-out="css" data-active>CSS</button>
+            <button data-out="scss">SCSS</button>
+            <button data-out="styled">styled</button>
+            <button data-out="js">JS</button>
+            <button data-out="tailwind">TW</button>
+          </div>
+        </div>
+        <div class="copy-ext-tt-pseudo-row" data-role="pseudo-row"></div>
         <div class="copy-ext-tt-meta">
           <div class="copy-ext-tt-title" data-role="title"></div>
           <div class="copy-ext-tt-info" data-role="dim"><span class="icon dim"></span><span data-role="dim-text"></span></div>
           <div class="copy-ext-tt-info" data-role="font"><span class="icon font"></span><span data-role="font-text"></span></div>
         </div>
         <div class="copy-ext-tt-body" data-role="body"></div>
+        <div class="copy-ext-tt-pseudo-body" data-role="pseudo-body"></div>
         <div class="copy-ext-tt-foot">
           <div class="hint" data-role="hint">Click to copy · <kbd>Space</kbd> pin · <kbd>Esc</kbd> exit</div>
           <div class="copy-ext-tt-actions">
+            <button data-act="history" title="Clipboard history">⎘</button>
             <button data-act="copy-css">Copy CSS</button>
             <button data-act="copy-html">Copy HTML</button>
             <button data-act="copy-both">Copy HTML+CSS</button>
           </div>
         </div>
       `;
+      buildPseudoRow();
       STATE.tooltip.addEventListener('click', onTooltipClick, true);
       STATE.tooltip.addEventListener('mousedown', e => e.stopPropagation(), true);
       STATE.tooltip.addEventListener('mouseup', e => e.stopPropagation(), true);
+      STATE.tooltip.addEventListener('keydown', onTooltipKeyDown, true);
       STATE.tooltipBody = STATE.tooltip.querySelector('[data-role="body"]');
+      STATE.pseudoBody = STATE.tooltip.querySelector('[data-role="pseudo-body"]');
     }
     if (!STATE.overlay.parentNode) document.documentElement.appendChild(STATE.overlay);
     if (!STATE.dimLabel.parentNode) document.documentElement.appendChild(STATE.dimLabel);
     if (!STATE.tooltip.parentNode) document.documentElement.appendChild(STATE.tooltip);
+  }
+
+  function buildPseudoRow() {
+    const row = STATE.tooltip.querySelector('[data-role="pseudo-row"]');
+    PSEUDO_LIST.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'copy-ext-pseudo-toggle';
+      btn.dataset.pseudo = p;
+      btn.innerHTML = `<span class="dot"></span>:${p}<span class="ct" data-role="ct"></span>`;
+      row.appendChild(btn);
+    });
   }
 
   function hideOverlay() {
@@ -176,7 +215,9 @@
     STATE.lastMouseEvent = e;
     if (STATE.mode === 'pinned') return;
     if (isOurNode(e.target)) return;
-    setTarget(e.target);
+    const deep = (css.deepElementFromPoint && css.deepElementFromPoint(e.clientX, e.clientY)) || e.target;
+    if (isOurNode(deep)) return;
+    setTarget(deep);
     positionTooltipNear(e.clientX, e.clientY);
   }
 
@@ -212,9 +253,19 @@
 
   function onKeyDown(e) {
     if (STATE.mode !== 'inspect' && STATE.mode !== 'pinned') return;
+    // If the user is editing inside the tooltip, let the keys flow.
+    if (STATE.tooltip && STATE.tooltip.contains(document.activeElement) &&
+        document.activeElement.isContentEditable) {
+      return;
+    }
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
+      const panel = document.getElementById('__copy_ext_history__');
+      if (panel && panel.style.display !== 'none') {
+        closeHistoryPanel();
+        return;
+      }
       if (STATE.mode === 'pinned') {
         STATE.pinned = null;
         STATE.mode = 'inspect';
@@ -246,6 +297,12 @@
     }
   }
 
+  function onTooltipKeyDown(e) {
+    // Stop the page from grabbing keys while the user types in editable
+    // value spans.
+    e.stopPropagation();
+  }
+
   function onScroll() {
     if (!STATE.target && !STATE.pinned) return;
     if (STATE.rafId) cancelAnimationFrame(STATE.rafId);
@@ -263,19 +320,58 @@
   }
 
   function onTooltipClick(e) {
-    const btn = e.target.closest('button[data-act]');
-    if (!btn) return;
+    const fmtBtn = e.target.closest('button[data-fmt]');
+    const outBtn = e.target.closest('button[data-out]');
+    const psBtn = e.target.closest('.copy-ext-pseudo-toggle');
+    const actBtn = e.target.closest('button[data-act]');
+
+    if (fmtBtn) {
+      e.preventDefault(); e.stopPropagation();
+      STATE.colorFormat = fmtBtn.dataset.fmt;
+      Array.from(fmtBtn.parentElement.querySelectorAll('button'))
+        .forEach(b => b.removeAttribute('data-active'));
+      fmtBtn.setAttribute('data-active', '');
+      const target = STATE.pinned || STATE.target;
+      if (target) renderTooltipFor(target);
+      return;
+    }
+    if (outBtn) {
+      e.preventDefault(); e.stopPropagation();
+      STATE.outputFormat = outBtn.dataset.out;
+      Array.from(outBtn.parentElement.querySelectorAll('button'))
+        .forEach(b => b.removeAttribute('data-active'));
+      outBtn.setAttribute('data-active', '');
+      try { chrome.storage.local.set({ 'copy-ext:output-format': STATE.outputFormat }); }
+      catch (_) { /* ignore */ }
+      return;
+    }
+    if (psBtn) {
+      e.preventDefault(); e.stopPropagation();
+      const pseudo = psBtn.dataset.pseudo;
+      if (STATE.activePseudos.has(pseudo)) STATE.activePseudos.delete(pseudo);
+      else STATE.activePseudos.add(pseudo);
+      const target = STATE.pinned || STATE.target;
+      if (target) renderPseudoBody(target);
+      psBtn.classList.toggle('is-active');
+      return;
+    }
+    if (!actBtn) return;
     e.preventDefault();
     e.stopPropagation();
-    const act = btn.getAttribute('data-act');
+    const act = actBtn.getAttribute('data-act');
     const target = STATE.pinned || STATE.target;
-    if (!target) return;
     switch (act) {
-      case 'copy-css': copyCssFor(target); break;
-      case 'copy-html': copyHtmlOnlyFor(target); break;
-      case 'copy-both': copyHtmlAndCssFor(target); break;
+      case 'copy-css': {
+        const pseudo = actBtn.dataset.pseudo;
+        if (pseudo && target) copyPseudoCssFor(target, pseudo);
+        else if (target) copyCssFor(target);
+        break;
+      }
+      case 'copy-html': if (target) copyHtmlOnlyFor(target); break;
+      case 'copy-both': if (target) copyHtmlAndCssFor(target); break;
       case 'up': walkUp(); break;
       case 'down': walkDown(); break;
+      case 'history': openHistoryPanel(); break;
     }
   }
 
@@ -316,7 +412,6 @@
   function positionTooltipNear(x, y) {
     const tt = STATE.tooltip;
     const margin = 16;
-    // Defer measuring until after paint to get the correct rect.
     const rect = tt.getBoundingClientRect();
     let tx = x + 18;
     let ty = y + 18;
@@ -345,7 +440,7 @@
     const styles = cleaner.getAppliedStyles(el, STATE.options);
 
     // Breadcrumb
-    const parent = el.parentElement;
+    const parent = el.parentElement || (el.getRootNode && el.getRootNode().host) || null;
     const child = el.firstElementChild;
     const parentRole = root.querySelector('[data-role="crumb-parent"]');
     const currentRole = root.querySelector('[data-role="crumb-current"]');
@@ -372,11 +467,12 @@
     const fontText = `${fontFamily || 'sans-serif'} ${fontWeight || '400'} ${fontSize}`;
     root.querySelector('[data-role="font-text"]').textContent = fontText;
 
-    // Body — props
+    // Body — props with optional inline editing.
     STATE.tooltipBody.innerHTML = '';
     const frag = document.createDocumentFragment();
+    const editable = STATE.mode === 'pinned';
     styles.forEach(([prop, value]) => {
-      frag.appendChild(buildPropLine(prop, value));
+      frag.appendChild(buildPropLine(prop, value, { editable, target: el }));
     });
     if (styles.length === 0) {
       const empty = document.createElement('div');
@@ -386,27 +482,120 @@
     }
     STATE.tooltipBody.appendChild(frag);
 
+    // Pseudo-class section: refresh counts on the toggles + render
+    // any expanded sections.
+    refreshPseudoToggles(el);
+    renderPseudoBody(el);
+
     // Pinned hint
     const hintRole = root.querySelector('[data-role="hint"]');
     if (STATE.mode === 'pinned') {
       hintRole.innerHTML =
-        'Pinned · <kbd>↑</kbd>/<kbd>↓</kbd> walk DOM · <kbd>Space</kbd> unpin · <kbd>Esc</kbd> exit';
+        'Pinned · <kbd>↑</kbd>/<kbd>↓</kbd> walk · <kbd>Space</kbd> unpin · click value to edit';
     } else {
       hintRole.innerHTML =
         'Click to copy · <kbd>Space</kbd> pin · <kbd>Esc</kbd> exit';
     }
   }
 
-  function buildPropLine(prop, value) {
+  function refreshPseudoToggles(el) {
+    const data = cleaner.collectPseudoMatches(el, PSEUDO_LIST);
+    STATE.pseudoCache = data;
+    const buttons = STATE.tooltip.querySelectorAll('.copy-ext-pseudo-toggle');
+    buttons.forEach(btn => {
+      const p = btn.dataset.pseudo;
+      const list = data[p];
+      const ct = btn.querySelector('[data-role="ct"]');
+      if (list && list.length) {
+        btn.classList.add('has-rules');
+        if (ct) ct.textContent = ' (' + list.length + ')';
+      } else {
+        btn.classList.remove('has-rules');
+        btn.classList.remove('is-active');
+        if (ct) ct.textContent = '';
+        STATE.activePseudos.delete(p);
+      }
+      if (STATE.activePseudos.has(p)) btn.classList.add('is-active');
+      else btn.classList.remove('is-active');
+    });
+  }
+
+  function renderPseudoBody(el) {
+    if (!STATE.pseudoBody) return;
+    STATE.pseudoBody.innerHTML = '';
+    if (!STATE.activePseudos.size) {
+      STATE.pseudoBody.style.display = 'none';
+      return;
+    }
+    const data = STATE.pseudoCache || cleaner.collectPseudoMatches(el, PSEUDO_LIST);
+    const frag = document.createDocumentFragment();
+    Array.from(STATE.activePseudos).forEach(p => {
+      const list = data[p];
+      if (!list || !list.length) return;
+      const section = document.createElement('div');
+      section.className = 'copy-ext-tt-pseudo-section';
+      const head = document.createElement('div');
+      head.className = 'copy-ext-tt-pseudo-head';
+      head.innerHTML = `<span class="lbl">:${escapeHtml(p)}</span>` +
+        `<button data-act="copy-css" data-pseudo="${escapeHtml(p)}" title="Copy these styles">copy</button>`;
+      section.appendChild(head);
+      list.forEach(([prop, value]) => {
+        section.appendChild(buildPropLine(prop, value, { editable: false, pseudo: p }));
+      });
+      frag.appendChild(section);
+    });
+    STATE.pseudoBody.appendChild(frag);
+    STATE.pseudoBody.style.display = STATE.activePseudos.size ? '' : 'none';
+  }
+
+  function buildPropLine(prop, value, opts) {
+    opts = opts || {};
     const line = document.createElement('div');
     line.className = 'copy-ext-tt-prop';
+    if (opts.pseudo) line.dataset.pseudo = opts.pseudo;
     const key = document.createElement('span');
     key.className = 'key';
     key.textContent = prop;
     const colon = document.createTextNode(': ');
     const valWrap = document.createElement('span');
     valWrap.className = 'val';
-    valWrap.appendChild(formatValue(prop, value));
+    const display = css.rewriteColors(value, STATE.colorFormat);
+    valWrap.appendChild(formatValue(prop, display));
+    if (opts.editable && opts.target) {
+      valWrap.contentEditable = 'plaintext-only';
+      valWrap.spellcheck = false;
+      valWrap.title = 'Click to edit · ↵ to apply · esc to revert';
+      valWrap.dataset.original = value;
+      valWrap.addEventListener('focus', () => {
+        valWrap.dataset.original = value;
+        // Replace tokenised swatched value with the raw text for editing.
+        valWrap.textContent = display;
+      }, true);
+      valWrap.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); valWrap.blur(); }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          valWrap.textContent = valWrap.dataset.original || '';
+          valWrap.blur();
+        }
+      });
+      valWrap.addEventListener('blur', () => {
+        const newVal = valWrap.textContent.trim();
+        if (newVal && newVal !== valWrap.dataset.original) {
+          try {
+            opts.target.style.setProperty(prop, newVal);
+            showToast(`Applied ${prop}: ${newVal}`);
+          } catch (_) {
+            showToast(`Invalid value for ${prop}`, 'error');
+            valWrap.textContent = valWrap.dataset.original || '';
+            return;
+          }
+        }
+        // Re-render to refresh swatches / tokens.
+        const t = STATE.pinned || STATE.target;
+        if (t) renderTooltipFor(t);
+      });
+    }
     const semi = document.createTextNode(';');
     line.appendChild(key);
     line.appendChild(colon);
@@ -415,22 +604,21 @@
     return line;
   }
 
-  function formatValue(prop, value) {
+  function formatValue(prop, displayValue) {
     const wrap = document.createElement('span');
-    if (!value) {
+    if (!displayValue) {
       wrap.textContent = '';
       return wrap;
     }
-    // Tokenise color tokens for swatches; keep the rest literal.
-    const tokens = css.extractColorTokens(value);
+    const tokens = css.extractColorTokens(displayValue);
     if (tokens.length === 0) {
-      wrap.textContent = value;
+      wrap.textContent = displayValue;
       return wrap;
     }
     let cursor = 0;
     tokens.forEach(({ token, index, hex }) => {
       if (index > cursor) {
-        wrap.appendChild(document.createTextNode(value.slice(cursor, index)));
+        wrap.appendChild(document.createTextNode(displayValue.slice(cursor, index)));
       }
       if (hex) {
         const sw = document.createElement('span');
@@ -444,8 +632,8 @@
       wrap.appendChild(tok);
       cursor = index + token.length;
     });
-    if (cursor < value.length) {
-      wrap.appendChild(document.createTextNode(value.slice(cursor)));
+    if (cursor < displayValue.length) {
+      wrap.appendChild(document.createTextNode(displayValue.slice(cursor)));
     }
     return wrap;
   }
@@ -491,7 +679,11 @@
 
   function walkUp() {
     if (!STATE.pinned) return;
-    const next = STATE.pinned.parentElement;
+    let next = STATE.pinned.parentElement;
+    if (!next && STATE.pinned.getRootNode) {
+      const root = STATE.pinned.getRootNode();
+      next = root && root.host ? root.host : null;
+    }
     if (!next || next === document.documentElement) return;
     if (isOurNode(next)) return;
     STATE.pinned = next;
@@ -503,7 +695,10 @@
 
   function walkDown() {
     if (!STATE.pinned) return;
-    const next = STATE.pinned.firstElementChild;
+    let next = STATE.pinned.firstElementChild;
+    if (!next && STATE.pinned.shadowRoot) {
+      next = STATE.pinned.shadowRoot.firstElementChild;
+    }
     if (!next) return;
     if (isOurNode(next)) return;
     STATE.pinned = next;
@@ -514,32 +709,64 @@
   }
 
   // ────────────────────────────────────────────────────────────────────
-  // Copy actions
+  // Copy actions (with output format + clipboard history)
   // ────────────────────────────────────────────────────────────────────
 
-  function copyCssFor(el) {
+  function buildCssText(el) {
     const styles = cleaner.getAppliedStyles(el, STATE.options);
     const selector = css.labelFor(el) || el.tagName.toLowerCase();
-    const text = css.renderCssBlock(selector, styles);
+    return css.renderInOutputFormat(STATE.outputFormat, selector, styles, {
+      colorFormat: STATE.colorFormat
+    });
+  }
+
+  function buildPseudoCssText(el, pseudo) {
+    const data = STATE.pseudoCache || cleaner.collectPseudoMatches(el, PSEUDO_LIST);
+    const styles = (data && data[pseudo]) || [];
+    const baseSel = css.labelFor(el) || el.tagName.toLowerCase();
+    const selector = `${baseSel}:${pseudo}`;
+    return css.renderInOutputFormat(STATE.outputFormat, selector, styles, {
+      colorFormat: STATE.colorFormat
+    });
+  }
+
+  function copyCssFor(el) {
+    const text = buildCssText(el);
+    const label = css.labelFor(el) || el.tagName.toLowerCase();
     css.copyToClipboard(text).then(ok => {
-      showToast(ok ? `Copied CSS for ${selector}` : 'Copy failed', ok ? '' : 'error');
+      if (ok) css.pushHistory({ text, label, kind: STATE.outputFormat });
+      showToast(ok ? `Copied ${STATE.outputFormat.toUpperCase()} for ${label}` : 'Copy failed',
+        ok ? '' : 'error');
+    });
+  }
+
+  function copyPseudoCssFor(el, pseudo) {
+    const text = buildPseudoCssText(el, pseudo);
+    const label = (css.labelFor(el) || el.tagName.toLowerCase()) + ':' + pseudo;
+    css.copyToClipboard(text).then(ok => {
+      if (ok) css.pushHistory({ text, label, kind: STATE.outputFormat });
+      showToast(ok ? `Copied :${pseudo} styles for ${label}` : 'Copy failed',
+        ok ? '' : 'error');
     });
   }
 
   function copyHtmlOnlyFor(el) {
     const html = css.getCleanHtml(el);
     css.copyToClipboard(html).then(ok => {
+      if (ok) css.pushHistory({ text: html, label: css.labelFor(el), kind: 'html' });
       showToast(ok ? 'Copied HTML' : 'Copy failed', ok ? '' : 'error');
     });
   }
 
   function copyHtmlAndCssFor(el) {
     const data = exporter.exportElementAsHtmlCss(el);
-    copyHtmlAndCss(data, css.labelFor(el));
+    const out = css.rewriteColors(data.combined, STATE.colorFormat);
+    copyHtmlAndCss({ ...data, combined: out }, css.labelFor(el));
   }
 
   function copyHtmlAndCss(data, label) {
     css.copyToClipboard(data.combined).then(ok => {
+      if (ok) css.pushHistory({ text: data.combined, label: label || '', kind: 'html-css' });
       showToast(ok
         ? `Copied HTML+CSS${label ? ' for ' + label : ''}`
         : 'Copy failed', ok ? '' : 'error');
@@ -548,9 +775,100 @@
 
   function copyFullPage() {
     const data = exporter.exportFullPage();
-    css.copyToClipboard(data.combined).then(ok => {
+    const out = css.rewriteColors(data.combined, STATE.colorFormat);
+    css.copyToClipboard(out).then(ok => {
+      if (ok) css.pushHistory({ text: out, label: 'full page', kind: 'html-css' });
       showToast(ok ? 'Copied full page HTML+CSS' : 'Copy failed', ok ? '' : 'error');
     });
+  }
+
+  // ────────────────────────────────────────────────────────────────────
+  // Clipboard history panel
+  // ────────────────────────────────────────────────────────────────────
+
+  function openHistoryPanel() {
+    css.getHistory().then(list => {
+      let panel = document.getElementById('__copy_ext_history__');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = '__copy_ext_history__';
+        panel.addEventListener('click', onHistoryClick);
+        document.documentElement.appendChild(panel);
+      }
+      panel.innerHTML = '';
+      const head = document.createElement('div');
+      head.className = 'copy-ext-hist-head';
+      head.innerHTML = `
+        <span>Clipboard history (${list.length}/12)</span>
+        <span style="flex:1"></span>
+        <button data-act="history-clear" title="Clear all">Clear</button>
+        <button data-act="history-close" title="Close">×</button>
+      `;
+      panel.appendChild(head);
+      const body = document.createElement('div');
+      body.className = 'copy-ext-hist-body';
+      if (list.length === 0) {
+        body.innerHTML = '<div class="copy-ext-hist-empty">Nothing copied yet — try Click on an element.</div>';
+      } else {
+        list.forEach(entry => {
+          const row = document.createElement('div');
+          row.className = 'copy-ext-hist-entry';
+          const when = new Date(entry.ts || Date.now());
+          const meta = document.createElement('div');
+          meta.className = 'copy-ext-hist-meta';
+          meta.innerHTML = `
+            <span class="kind">${escapeHtml(entry.kind || 'css')}</span>
+            <span class="lbl">${escapeHtml(entry.label || '')}</span>
+            <span class="ago">${timeAgo(when)}</span>
+          `;
+          const preview = document.createElement('pre');
+          preview.className = 'copy-ext-hist-preview';
+          preview.textContent = (entry.text || '').slice(0, 240);
+          const actions = document.createElement('div');
+          actions.className = 'copy-ext-hist-actions';
+          const restore = document.createElement('button');
+          restore.dataset.act = 'history-restore';
+          restore.dataset.text = entry.text || '';
+          restore.textContent = 'Restore';
+          actions.appendChild(restore);
+          row.appendChild(meta);
+          row.appendChild(preview);
+          row.appendChild(actions);
+          body.appendChild(row);
+        });
+      }
+      panel.appendChild(body);
+      panel.style.display = 'flex';
+    });
+  }
+
+  function onHistoryClick(e) {
+    e.stopPropagation();
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'history-close') closeHistoryPanel();
+    else if (act === 'history-clear') css.clearHistory().then(() => openHistoryPanel());
+    else if (act === 'history-restore') {
+      const text = btn.dataset.text;
+      if (text != null) {
+        css.copyToClipboard(text).then(ok =>
+          showToast(ok ? 'Restored to clipboard' : 'Copy failed', ok ? '' : 'error'));
+      }
+    }
+  }
+
+  function closeHistoryPanel() {
+    const panel = document.getElementById('__copy_ext_history__');
+    if (panel) panel.style.display = 'none';
+  }
+
+  function timeAgo(date) {
+    const sec = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (sec < 60) return sec + 's ago';
+    if (sec < 3600) return Math.floor(sec / 60) + 'm ago';
+    if (sec < 86400) return Math.floor(sec / 3600) + 'h ago';
+    return Math.floor(sec / 86400) + 'd ago';
   }
 
   // ────────────────────────────────────────────────────────────────────
@@ -588,6 +906,7 @@
       el.closest('#__copy_ext_area__') ||
       el.closest('#__copy_ext_area_label__') ||
       el.closest('#__copy_ext_area_hint__') ||
+      el.closest('#__copy_ext_history__') ||
       el.closest('#__copy_ext_toast__') ||
       el.closest('#__copy_ext_baseline_iframe__')
     );
@@ -598,6 +917,45 @@
       chrome.runtime.sendMessage({ type: 'copy-ext:state', mode: STATE.mode });
     } catch (_) { /* extension context may be invalid */ }
   }
+
+  function applyOutputFormat(format) {
+    const allowed = ['css', 'scss', 'styled', 'js', 'tailwind'];
+    if (!allowed.includes(format)) return;
+    STATE.outputFormat = format;
+    if (STATE.tooltip) {
+      STATE.tooltip.querySelectorAll('[data-out]').forEach(b => {
+        if (b.dataset.out === format) b.setAttribute('data-active', '');
+        else b.removeAttribute('data-active');
+      });
+    }
+  }
+
+  function applyColorFormat(format) {
+    const allowed = ['rgb', 'hex', 'hsl', 'oklch'];
+    if (!allowed.includes(format)) return;
+    STATE.colorFormat = format;
+    if (STATE.tooltip) {
+      STATE.tooltip.querySelectorAll('[data-fmt]').forEach(b => {
+        if (b.dataset.fmt === format) b.setAttribute('data-active', '');
+        else b.removeAttribute('data-active');
+      });
+    }
+    const t = STATE.pinned || STATE.target;
+    if (t && STATE.tooltip && STATE.tooltip.style.display !== 'none') renderTooltipFor(t);
+  }
+
+  // Restore previously chosen output format on load.
+  try {
+    chrome.storage.local.get({ 'copy-ext:output-format': 'css' }, (data) => {
+      STATE.outputFormat = data['copy-ext:output-format'] || 'css';
+      if (STATE.tooltip) {
+        STATE.tooltip.querySelectorAll('[data-out]').forEach(b => {
+          if (b.dataset.out === STATE.outputFormat) b.setAttribute('data-active', '');
+          else b.removeAttribute('data-active');
+        });
+      }
+    });
+  } catch (_) { /* ignore */ }
 
   // ────────────────────────────────────────────────────────────────────
   // Message bridge with popup / background
@@ -623,6 +981,7 @@
         return true;
       case 'copy-ext:copy-page-html':
         css.copyToClipboard(css.getCleanHtml(document.documentElement)).then(ok => {
+          if (ok) css.pushHistory({ text: css.getCleanHtml(document.documentElement), label: 'page HTML', kind: 'html' });
           showToast(ok ? 'Copied page HTML' : 'Copy failed', ok ? '' : 'error');
           sendResponse({ ok });
         });
@@ -632,6 +991,31 @@
         if (cleaner.clearCache) cleaner.clearCache();
         sendResponse({ ok: true });
         return true;
+      case 'copy-ext:set-output-format':
+        if (msg.format) applyOutputFormat(msg.format);
+        sendResponse({ ok: true });
+        return true;
+      case 'copy-ext:set-color-format':
+        if (msg.format) applyColorFormat(msg.format);
+        sendResponse({ ok: true });
+        return true;
+      case 'copy-ext:set-format':
+        if (msg.payload && msg.payload.outputFormat) applyOutputFormat(msg.payload.outputFormat);
+        if (msg.payload && msg.payload.colorFormat) applyColorFormat(msg.payload.colorFormat);
+        sendResponse({ ok: true });
+        return true;
+      case 'copy-ext:clipboard-write':
+        if (msg.text != null) {
+          css.copyToClipboard(msg.text).then(ok => sendResponse({ ok }));
+          return true;
+        }
+        sendResponse({ ok: false });
+        return true;
+      case 'copy-ext:open-history':
+        ensureUI();
+        openHistoryPanel();
+        sendResponse({ ok: true });
+        return true;
     }
     return false;
   });
@@ -639,6 +1023,7 @@
   window.__CopyExtInspector = {
     activate,
     deactivate,
-    copyFullPage
+    copyFullPage,
+    openHistoryPanel
   };
 })();
