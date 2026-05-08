@@ -168,9 +168,10 @@
           <div class="hint" data-role="hint">Click to copy · <kbd>Space</kbd> pin · <kbd>Esc</kbd> exit</div>
           <div class="copy-ext-tt-actions">
             <button data-act="history" title="Clipboard history">⎘</button>
-            <button data-act="copy-css">Copy CSS</button>
-            <button data-act="copy-html">Copy HTML</button>
-            <button data-act="copy-both">Copy HTML+CSS</button>
+            <button data-act="copy-css" title="Copy CSS for the selected element">Copy CSS</button>
+            <button data-act="copy-html" title="Copy HTML for the selected subtree">Copy HTML</button>
+            <button data-act="copy-both" title="Copy HTML + CSS for the selected subtree only">Copy HTML+CSS</button>
+            <button data-act="copy-full" class="is-full" title="Copy FULL page HTML + CSS (whole site)">Copy FULL</button>
           </div>
         </div>
       `;
@@ -369,6 +370,7 @@
       }
       case 'copy-html': if (target) copyHtmlOnlyFor(target); break;
       case 'copy-both': if (target) copyHtmlAndCssFor(target); break;
+      case 'copy-full': copyFullPage(); break;
       case 'up': walkUp(); break;
       case 'down': walkDown(); break;
       case 'history': openHistoryPanel(); break;
