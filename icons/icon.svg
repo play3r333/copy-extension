@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2937"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#86efac"/>
+      <stop offset="1" stop-color="#22c55e"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="url(#bg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" fill="none"
+        stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+
+  <!-- Back card (outline) -->
+  <rect x="22" y="22" width="58" height="58" rx="11"
+        fill="none" stroke="#4ade80" stroke-width="4"/>
+
+  <!-- Front card (filled) -->
+  <rect x="46" y="46" width="60" height="60" rx="12"
+        fill="url(#accent)" filter="url(#glow)"/>
+
+  <!-- Checkmark -->
+  <path d="M58 76 l10 10 l22 -22"
+        fill="none" stroke="#0b0e14" stroke-width="7"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

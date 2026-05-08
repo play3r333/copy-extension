@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Copy</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+          <rect x="10" y="10" width="20" height="20" rx="4" fill="#4ade80"/>
+          <path d="M16 18l3 3 5-5" fill="none" stroke="#0b0e14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Copy</h1>
+        <p>Inspect & grab CSS / HTML</p>
+      </div>
+    </div>
+    <div class="status" id="status">
+      <span class="dot" data-state="off"></span>
+      <span class="status-text">Idle</span>
+    </div>
+  </header>
+
+  <section class="modes">
+    <button class="mode-btn primary" data-action="inspect">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 14l7 7"/>
+          <path d="M11 4h4v4"/>
+          <path d="M19 12V4h-8"/>
+          <circle cx="9" cy="14" r="5"/>
+        </svg>
+      </div>
+      <div class="label">
+        <strong>Inspect & Copy CSS</strong>
+        <span>Hover to reveal CSS, click to copy. <kbd>Alt+Shift+C</kbd></span>
+      </div>
+    </button>
+
+    <button class="mode-btn" data-action="area">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/>
+          <path d="M9 12h6M12 9v6"/>
+        </svg>
+      </div>
+      <div class="label">
+        <strong>Select Area</strong>
+        <span>Drag a region, copy HTML+CSS for the lot. <kbd>Alt+Shift+A</kbd></span>
+      </div>
+    </button>
+
+    <button class="mode-btn" data-action="copy-page">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="3" width="13" height="18" rx="2"/>
+          <path d="M9 7h4M9 11h4M9 15h4"/>
+        </svg>
+      </div>
+      <div class="label">
+        <strong>Copy Whole Page</strong>
+        <span>Standalone HTML+CSS — perfect to paste into AI.</span>
+      </div>
+    </button>
+
+    <button class="mode-btn" data-action="copy-page-html">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7l-2 5 2 5"/>
+          <path d="M20 7l2 5-2 5"/>
+          <path d="M14 5l-4 14"/>
+        </svg>
+      </div>
+      <div class="label">
+        <strong>Copy Page HTML only</strong>
+        <span>Markup without stylesheets.</span>
+      </div>
+    </button>
+  </section>
+
+  <section class="options">
+    <label class="opt">
+      <input type="checkbox" id="opt-drop-inherited">
+      <span class="opt-text">
+        <strong>Drop inherited values</strong>
+        <small>Hide font/color matches inherited from parent.</small>
+      </span>
+    </label>
+    <label class="opt">
+      <input type="checkbox" id="opt-custom-props">
+      <span class="opt-text">
+        <strong>Include CSS variables</strong>
+        <small>Show <code>--custom-property</code> values in tooltip.</small>
+      </span>
+    </label>
+  </section>
+
+  <footer>
+    <div class="kbd-row">
+      <span><kbd>Click</kbd> Copy CSS</span>
+      <span><kbd>Shift</kbd>+<kbd>Click</kbd> Copy HTML+CSS</span>
+    </div>
+    <div class="kbd-row">
+      <span><kbd>Alt</kbd>+<kbd>Click</kbd> Copy HTML</span>
+      <span><kbd>Space</kbd> Pin · <kbd>↑</kbd>/<kbd>↓</kbd> Walk DOM</span>
+    </div>
+    <button class="stop-btn" data-action="stop">Stop / Exit Inspector</button>
+  </footer>
+
+  <div class="restricted" id="restricted" hidden>
+    <strong>Can't run on this page.</strong>
+    <span>Open a regular http(s) page to use the inspector.</span>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
