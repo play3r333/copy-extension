@@ -134,8 +134,9 @@
       STATE.tooltip.innerHTML = `
         <div class="copy-ext-tt-head">
           <div class="copy-ext-tt-nav">
-            <button data-act="up" title="Parent (↑)">▲</button>
-            <button data-act="down" title="First child (↓)">▼</button>
+            <button class="is-close" data-act="close" title="Close inspector (Esc)" aria-label="Close inspector">×</button>
+            <button data-act="up" title="Parent (↑)" aria-label="Walk to parent">▲</button>
+            <button data-act="down" title="First child (↓)" aria-label="Walk to first child">▼</button>
           </div>
           <div class="copy-ext-tt-crumb" data-role="crumb-parent"></div>
           <div class="copy-ext-tt-crumb is-current" data-role="crumb-current"></div>
@@ -374,6 +375,7 @@
       case 'up': walkUp(); break;
       case 'down': walkDown(); break;
       case 'history': openHistoryPanel(); break;
+      case 'close': deactivate(); break;
     }
   }
 
@@ -801,12 +803,22 @@
       const head = document.createElement('div');
       head.className = 'copy-ext-hist-head';
       head.innerHTML = `
-        <span>Clipboard history (${list.length}/12)</span>
+        <span>Clipboard history (${list.length}/36)</span>
         <span style="flex:1"></span>
         <button data-act="history-clear" title="Clear all">Clear</button>
-        <button data-act="history-close" title="Close">×</button>
+        <button class="is-close" data-act="history-close" title="Close (Esc)" aria-label="Close clipboard history">×</button>
       `;
       panel.appendChild(head);
+      // Defensive: explicit click on the close button — event delegation
+      // sometimes loses the click on inner text-node targets.
+      const closeBtn = head.querySelector('button[data-act="history-close"]');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          closeHistoryPanel();
+        }, true);
+      }
       const body = document.createElement('div');
       body.className = 'copy-ext-hist-body';
       if (list.length === 0) {
@@ -1021,6 +1033,32 @@
     }
     return false;
   });
+
+  // ────────────────────────────────────────────────────────────────────
+  // Global hotkey fallback — Chrome's chrome.commands API can fail to
+  // bind on first install (suggested_key conflicts with another extension,
+  // user-level overrides, etc). Mirroring the bindings here in a
+  // capture-phase document listener guarantees Alt+Shift+C / Alt+Shift+A
+  // work regardless. When chrome.commands DOES fire, the page never sees
+  // the keystroke so this listener is silently a no-op — no double toggle.
+  // ────────────────────────────────────────────────────────────────────
+  function onGlobalHotkey(e) {
+    if (!e.altKey || !e.shiftKey) return;
+    if (e.ctrlKey || e.metaKey) return;
+    const k = (e.key || '').toLowerCase();
+    if (k === 'c' || e.code === 'KeyC') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (STATE.mode === 'inspect' || STATE.mode === 'pinned') deactivate();
+      else activate('inspect');
+    } else if (k === 'a' || e.code === 'KeyA') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (STATE.mode === 'area') deactivate();
+      else activate('area');
+    }
+  }
+  document.addEventListener('keydown', onGlobalHotkey, true);
 
   window.__CopyExtInspector = {
     activate,
