@@ -714,24 +714,50 @@ html.__copy_ext_area_select__ body {
   transform: translateY(0) scale(0.96) !important;
 }
 
-/* Close × button in history header — bigger hit-area + red tint. */
-#__copy_ext_history__ .copy-ext-hist-head button.is-close {
-  width: 28px !important;
-  height: 28px !important;
+/* Close × button — absolutely positioned at the top-right of the panel
+   so nothing inside can ever overlap it and it's always clickable. */
+#__copy_ext_history__ .copy-ext-hist-close-abs {
+  position: absolute !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 30px !important;
+  height: 30px !important;
   padding: 0 !important;
+  margin: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  background: rgba(239, 68, 68, 0.18) !important;
+  background: rgba(239, 68, 68, 0.22) !important;
   color: #fca5a5 !important;
-  font: 700 18px/1 -apple-system, BlinkMacSystemFont, sans-serif !important;
-  border-radius: 6px !important;
+  font: 700 20px/1 -apple-system, BlinkMacSystemFont, sans-serif !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  z-index: 2147483647 !important;
+  user-select: none !important;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease !important;
 }
 
-#__copy_ext_history__ .copy-ext-hist-head button.is-close:hover {
-  background: rgba(239, 68, 68, 0.36) !important;
+#__copy_ext_history__ .copy-ext-hist-close-abs:hover {
+  background: rgba(239, 68, 68, 0.42) !important;
   color: #fff !important;
-  box-shadow: 0 3px 12px rgba(239, 68, 68, 0.36) !important;
+  transform: scale(1.06) !important;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4) !important;
+}
+
+#__copy_ext_history__ .copy-ext-hist-close-abs:active {
+  transform: scale(0.94) !important;
+}
+
+/* Reserve space in the head row so the title text doesn't run under the
+   absolute close button. */
+#__copy_ext_history__ .copy-ext-hist-head {
+  padding-right: 46px !important;
 }
 
 #__copy_ext_history__ .copy-ext-hist-body {

@@ -806,19 +806,31 @@
         <span>Clipboard history (${list.length}/36)</span>
         <span style="flex:1"></span>
         <button data-act="history-clear" title="Clear all">Clear</button>
-        <button class="is-close" data-act="history-close" title="Close (Esc)" aria-label="Close clipboard history">×</button>
       `;
       panel.appendChild(head);
-      // Defensive: explicit click on the close button — event delegation
-      // sometimes loses the click on inner text-node targets.
-      const closeBtn = head.querySelector('button[data-act="history-close"]');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          closeHistoryPanel();
-        }, true);
-      }
+
+      // Close × button is positioned ABSOLUTELY on the panel itself (not
+      // inside the head flex row) — that way nothing can overlap it and
+      // it's always at the top of the stacking context. Bind handlers on
+      // pointerdown (fires earlier than click and is impossible for the
+      // page to suppress) AND mousedown AND click for triple-redundancy.
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'is-close copy-ext-hist-close-abs';
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('data-act', 'history-close');
+      closeBtn.setAttribute('title', 'Close (Esc)');
+      closeBtn.setAttribute('aria-label', 'Close clipboard history');
+      closeBtn.textContent = '×';
+      const closeHandler = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        closeHistoryPanel();
+      };
+      closeBtn.addEventListener('pointerdown', closeHandler, true);
+      closeBtn.addEventListener('mousedown', closeHandler, true);
+      closeBtn.addEventListener('click', closeHandler, true);
+      panel.appendChild(closeBtn);
       const body = document.createElement('div');
       body.className = 'copy-ext-hist-body';
       if (list.length === 0) {
